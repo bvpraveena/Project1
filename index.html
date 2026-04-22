@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PeakHRM — Human Resource Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2335;
+    --border: #2a3050;
+    --accent: #4f8ef7;
+    --accent2: #7c5cbf;
+    --green: #27c98f;
+    --red: #e05263;
+    --yellow: #f5a623;
+    --text: #e8eaf3;
+    --muted: #6b7194;
+    --sidebar-w: 220px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; font-size: 14px; }
+
+  /* ── LOGIN ── */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 30% 20%, #1a1f3a 0%, #0f1117 60%);
+  }
+  .login-card {
+    width: 400px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 48px 40px; box-shadow: 0 32px 80px #0009;
+  }
+  .login-logo { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -1px; margin-bottom: 6px; }
+  .login-sub { color: var(--muted); font-size: 13px; margin-bottom: 36px; }
+  .login-card label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; margin-top: 18px; }
+  .login-card input { width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; outline: none; transition: border .2s; }
+  .login-card input:focus { border-color: var(--accent); }
+  .login-hint { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .btn-primary { width: 100%; margin-top: 28px; padding: 12px; background: var(--accent); border: none; border-radius: 8px; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity .2s, transform .1s; }
+  .btn-primary:hover { opacity: .9; }
+  .btn-primary:active { transform: scale(.98); }
+
+  /* ── SHELL ── */
+  #app { display: none; flex-direction: row; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+  }
+  .sidebar-logo { padding: 22px 20px 18px; font-family: 'Space Mono', monospace; font-size: 17px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--border); letter-spacing: -1px; }
+  .sidebar-logo span { color: var(--muted); font-weight: 400; font-size: 12px; display: block; margin-top: 2px; font-family: 'DM Sans', sans-serif; letter-spacing: 0; }
+  .nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+  .nav-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 14px 20px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; color: var(--muted); border-left: 3px solid transparent; transition: all .15s; font-size: 13.5px; font-weight: 500; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { color: var(--accent); background: rgba(79,142,247,.08); border-left-color: var(--accent); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-user { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; flex-shrink: 0; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--muted); }
+  .logout-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; }
+  .logout-btn:hover { color: var(--red); }
+
+  /* ── MAIN ── */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 50; }
+  .topbar-title { font-weight: 700; font-size: 16px; flex: 1; }
+  .topbar-search { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; color: var(--text); font-family: inherit; font-size: 13px; width: 220px; outline: none; }
+  .topbar-search:focus { border-color: var(--accent); }
+  .notif-btn { background: none; border: 1px solid var(--border); border-radius: 8px; width: 36px; height: 36px; color: var(--muted); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .content { padding: 28px; flex: 1; }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── CARDS / GRID ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; font-family: 'Space Mono', monospace; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stat-card.accent { border-color: rgba(79,142,247,.35); background: rgba(79,142,247,.06); }
+  .stat-card.green { border-color: rgba(39,201,143,.35); background: rgba(39,201,143,.06); }
+  .stat-card.yellow { border-color: rgba(245,166,35,.35); background: rgba(245,166,35,.06); }
+  .stat-card.red { border-color: rgba(224,82,99,.35); background: rgba(224,82,99,.06); }
+
+  /* ── TABLE ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+  .card-header { padding: 16px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .card-title { font-weight: 700; font-size: 15px; flex: 1; }
+  .btn { padding: 8px 16px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; border: none; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: .85; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-danger { background: transparent; border: 1px solid var(--border); color: var(--red); }
+  .btn-danger:hover { background: rgba(224,82,99,.1); border-color: var(--red); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { opacity: .85; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 11px 18px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--bg); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  td { padding: 13px 18px; font-size: 13.5px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .badge-green { background: rgba(39,201,143,.15); color: var(--green); }
+  .badge-yellow { background: rgba(245,166,35,.15); color: var(--yellow); }
+  .badge-red { background: rgba(224,82,99,.15); color: var(--red); }
+  .badge-blue { background: rgba(79,142,247,.15); color: var(--accent); }
+  .badge-grey { background: rgba(107,113,148,.15); color: var(--muted); }
+  .emp-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .emp-cell { display: flex; align-items: center; gap: 10px; }
+  .emp-name { font-weight: 600; }
+  .emp-email { font-size: 12px; color: var(--muted); }
+
+  /* ── FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .form-control { padding: 10px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; outline: none; transition: border .2s; width: 100%; }
+  .form-control:focus { border-color: var(--accent); }
+  select.form-control { cursor: pointer; }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  .form-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+  .modal-overlay.open { display: flex; animation: fadeIn .2s; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 600px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 32px 80px #000a; }
+  .modal-header { padding: 22px 28px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 17px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 22px; line-height: 1; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 24px 28px; }
+  .modal-footer { padding: 16px 28px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 10px 18px; cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── LEAVE / ATTENDANCE ── */
+  .leave-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .leave-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .leave-days { font-size: 36px; font-family: 'Space Mono', monospace; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .leave-type { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .leave-bar { height: 5px; background: var(--bg); border-radius: 10px; margin-top: 12px; overflow: hidden; }
+  .leave-bar-fill { height: 100%; border-radius: 10px; }
+  .progress-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .progress-item { display: flex; flex-direction: column; gap: 5px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .progress-track { height: 7px; background: var(--bg); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; transition: width .4s ease; }
+
+  /* ── TOAST ── */
+  #toast { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast-msg { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 13.5px; box-shadow: 0 8px 32px #0006; animation: slideUp .3s ease; max-width: 300px; display: flex; align-items: center; gap: 10px; }
+  .toast-msg.success { border-color: var(--green); color: var(--green); }
+  .toast-msg.error { border-color: var(--red); color: var(--red); }
+  @keyframes slideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── PROFILE PAGE ── */
+  .profile-header { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; display: flex; gap: 24px; align-items: flex-start; margin-bottom: 24px; }
+  .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .profile-info h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .profile-meta { color: var(--muted); font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+  .profile-meta span { display: flex; align-items: center; gap: 5px; }
+
+  /* ── PAYROLL ── */
+  .payslip { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+  .payslip-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .payslip-company { font-family: 'Space Mono', monospace; font-size: 18px; color: var(--accent); font-weight: 700; }
+  .payslip-period { text-align: right; font-size: 12px; color: var(--muted); }
+  .pay-table { width: 100%; }
+  .pay-table th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .pay-table td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .pay-table td:last-child { text-align: right; font-family: 'Space Mono', monospace; }
+  .pay-total { font-weight: 700; font-size: 16px; color: var(--green); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .text-muted { color: var(--muted); }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-yellow { color: var(--yellow); }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .mt-1 { margin-top: 4px; }
+  .mb-3 { margin-bottom: 12px; }
+  .mb-4 { margin-bottom: 16px; }
+  .font-mono { font-family: 'Space Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">PeakHRM</div>
+    <div class="login-sub">Human Resource Management System</div>
+    <label>Username</label>
+    <input type="text" id="login-user" value="admin" placeholder="admin">
+    <label>Password</label>
+    <input type="password" id="login-pass" value="admin123" placeholder="admin123">
+    <div class="login-hint">Demo credentials: admin / admin123</div>
+    <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══ -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">PeakHRM <span>v2.4.1 · Demo</span></div>
+    <nav class="nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-section">People</div>
+      <div class="nav-item" onclick="navigate('employees',this)"><span class="nav-icon">👥</span> Employees</div>
+      <div class="nav-item" onclick="navigate('recruitment',this)"><span class="nav-icon">📋</span> Recruitment</div>
+      <div class="nav-section">Time & Leave</div>
+      <div class="nav-item" onclick="navigate('leave',this)"><span class="nav-icon">🏖️</span> Leave</div>
+      <div class="nav-item" onclick="navigate('attendance',this)"><span class="nav-icon">⏱️</span> Attendance</div>
+      <div class="nav-section">Finance</div>
+      <div class="nav-item" onclick="navigate('payroll',this)"><span class="nav-icon">💰</span> Payroll</div>
+      <div class="nav-section">Settings</div>
+      <div class="nav-item" onclick="navigate('profile',this)"><span class="nav-icon">👤</span> My Profile</div>
+      <div class="nav-item" onclick="navigate('settings',this)"><span class="nav-icon">⚙️</span> Settings</div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">AD</div>
+      <div class="user-info">
+        <div class="user-name">Admin User</div>
+        <div class="user-role">HR Administrator</div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <input class="topbar-search" type="text" placeholder="🔍  Search employees, leaves…">
+      <button class="notif-btn" title="Notifications">🔔</button>
+    </div>
+    <div class="content">
+
+      <!-- ══ DASHBOARD ══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card accent"><div class="stat-label">Total Employees</div><div class="stat-value" style="color:var(--accent)">247</div><div class="stat-sub">↑ 4 this month</div></div>
+          <div class="stat-card green"><div class="stat-label">Active Today</div><div class="stat-value" style="color:var(--green)">218</div><div class="stat-sub">88.3% attendance</div></div>
+          <div class="stat-card yellow"><div class="stat-label">On Leave</div><div class="stat-value" style="color:var(--yellow)">12</div><div class="stat-sub">5 pending approval</div></div>
+          <div class="stat-card red"><div class="stat-label">Open Positions</div><div class="stat-value" style="color:var(--red)">8</div><div class="stat-sub">3 interviews today</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Recent Leave Requests</div><button class="btn btn-ghost btn-sm" onclick="navigate('leave',document.querySelector('[onclick*=leave]'))">View All</button></div>
+            <table>
+              <thead><tr><th>Employee</th><th>Type</th><th>Duration</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#4f8ef7,#7c5cbf)">SM</div><div><div class="emp-name">Sarah Mitchell</div></div></div></td><td>Annual</td><td>Apr 25–28</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#27c98f,#4f8ef7)">JK</div><div><div class="emp-name">James Kim</div></div></div></td><td>Sick</td><td>Apr 22</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#f5a623,#e05263)">PL</div><div><div class="emp-name">Priya Lakshmi</div></div></div></td><td>Casual</td><td>Apr 24</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#e05263,#7c5cbf)">TR</div><div><div class="emp-name">Tom Reynolds</div></div></div></td><td>Annual</td><td>May 1–5</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Department Headcount</div></div>
+            <div style="padding:18px 22px">
+              <div class="progress-wrap">
+                <div class="progress-item"><div class="progress-label"><span>Engineering</span><span class="font-mono">82</span></div><div class="progress-track"><div class="progress-fill" style="width:66%;background:var(--accent)"></div></div></div>
+                <div class="progress-item"><div class="progress-label"><span>Marketing</span><span class="font-mono">34</span></div><div class="progress-track"><div class="progress-fill" style="width:27%;background:var(--accent2)"></div></div></div>
+                <div class="progress-item"><div class="progress-label"><span>Sales</span><span class="font-mono">56</span></div><div class="progress-track"><div class="progress-fill" style="width:45%;background:var(--green)"></div></div></div>
+                <div class="progress-item"><div class="progress-label"><span>Operations</span><span class="font-mono">41</span></div><div class="progress-track"><div class="progress-fill" style="width:33%;background:var(--yellow)"></div></div></div>
+                <div class="progress-item"><div class="progress-label"><span>HR</span><span class="font-mono">18</span></div><div class="progress-track"><div class="progress-fill" style="width:14%;background:var(--red)"></div></div></div>
+                <div class="progress-item"><div class="progress-label"><span>Finance</span><span class="font-mono">16</span></div><div class="progress-track"><div class="progress-fill" style="width:13%;background:#a78bfa)"></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+          <div class="card-header"><div class="card-title">Today's Attendance Summary</div></div>
+          <table>
+            <thead><tr><th>Employee</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#4f8ef7,#27c98f)">AN</div><div><div class="emp-name">Arun Nair</div></div></div></td><td>Engineering</td><td class="font-mono">09:01</td><td class="font-mono">—</td><td class="font-mono">—</td><td><span class="badge badge-green">In Office</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#f5a623,#e05263)">RL</div><div><div class="emp-name">Rachel Lee</div></div></div></td><td>Sales</td><td class="font-mono">08:47</td><td class="font-mono">—</td><td class="font-mono">—</td><td><span class="badge badge-green">In Office</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#7c5cbf,#4f8ef7)">DM</div><div><div class="emp-name">David Moore</div></div></div></td><td>Finance</td><td class="font-mono">—</td><td class="font-mono">—</td><td class="font-mono">—</td><td><span class="badge badge-yellow">On Leave</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#27c98f,#a78bfa)">KS</div><div><div class="emp-name">Kavya Sharma</div></div></div></td><td>Marketing</td><td class="font-mono">09:30</td><td class="font-mono">—</td><td class="font-mono">—</td><td><span class="badge badge-blue">Remote</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ EMPLOYEES ══ -->
+      <div class="page" id="page-employees">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">All Employees</div>
+            <input class="topbar-search" type="text" placeholder="Filter employees…" style="width:180px" oninput="filterEmployees(this.value)">
+            <button class="btn btn-accent btn-sm" onclick="openModal('emp-modal')">+ Add Employee</button>
+          </div>
+          <table id="emp-table">
+            <thead><tr><th>Employee</th><th>ID</th><th>Department</th><th>Job Title</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="emp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ RECRUITMENT ══ -->
+      <div class="page" id="page-recruitment">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Open Roles</div><div class="stat-value">8</div></div>
+          <div class="stat-card"><div class="stat-label">Applications</div><div class="stat-value">143</div></div>
+          <div class="stat-card"><div class="stat-label">Interviews</div><div class="stat-value">21</div></div>
+          <div class="stat-card green"><div class="stat-label">Hired (YTD)</div><div class="stat-value" style="color:var(--green)">34</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Job Openings</div><button class="btn btn-accent btn-sm" onclick="openModal('job-modal')">+ Post Job</button></div>
+          <table>
+            <thead><tr><th>Job Title</th><th>Department</th><th>Type</th><th>Applications</th><th>Posted</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td>Senior Backend Engineer</td><td>Engineering</td><td>Full-time</td><td class="font-mono">28</td><td>Apr 10</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm" onclick="showToast('Opening pipeline…','success')">View Pipeline</button></td></tr>
+              <tr><td>Product Marketing Manager</td><td>Marketing</td><td>Full-time</td><td class="font-mono">19</td><td>Apr 14</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm" onclick="showToast('Opening pipeline…','success')">View Pipeline</button></td></tr>
+              <tr><td>Sales Development Rep</td><td>Sales</td><td>Full-time</td><td class="font-mono">45</td><td>Apr 5</td><td><span class="badge badge-blue">Interviewing</span></td><td><button class="btn btn-ghost btn-sm" onclick="showToast('Opening pipeline…','success')">View Pipeline</button></td></tr>
+              <tr><td>UX Designer</td><td>Engineering</td><td>Contract</td><td class="font-mono">31</td><td>Apr 18</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm" onclick="showToast('Opening pipeline…','success')">View Pipeline</button></td></tr>
+              <tr><td>DevOps Engineer</td><td>Engineering</td><td>Full-time</td><td class="font-mono">12</td><td>Apr 20</td><td><span class="badge badge-yellow">Draft</span></td><td><button class="btn btn-ghost btn-sm" onclick="showToast('Opening pipeline…','success')">View Pipeline</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Applicants</div></div>
+          <table>
+            <thead><tr><th>Applicant</th><th>Position</th><th>Stage</th><th>Applied</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#4f8ef7,#7c5cbf)">VR</div><div><div class="emp-name">Vivek Rao</div><div class="emp-email">vivek@email.com</div></div></div></td><td>Senior Backend Engineer</td><td><span class="badge badge-blue">Technical</span></td><td>Apr 21</td><td><button class="btn btn-ghost btn-sm">Review</button></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#27c98f,#4f8ef7)">LT</div><div><div class="emp-name">Lisa Thompson</div><div class="emp-email">l.thompson@mail.com</div></div></div></td><td>UX Designer</td><td><span class="badge badge-yellow">HR Round</span></td><td>Apr 20</td><td><button class="btn btn-ghost btn-sm">Review</button></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#f5a623,#e05263)">MB</div><div><div class="emp-name">Marco Bianchi</div><div class="emp-email">m.bianchi@web.it</div></div></div></td><td>Product Marketing Manager</td><td><span class="badge badge-green">Offer</span></td><td>Apr 15</td><td><button class="btn btn-ghost btn-sm">Review</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ LEAVE ══ -->
+      <div class="page" id="page-leave">
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab('leave','my-leave',this)">My Leave</div>
+          <div class="tab" onclick="switchTab('leave','leave-requests',this)">Leave Requests</div>
+          <div class="tab" onclick="switchTab('leave','leave-calendar',this)">Calendar</div>
+        </div>
+        <div class="tab-content active" id="tab-leave-my-leave">
+          <div class="leave-grid">
+            <div class="leave-card"><div class="leave-days" style="color:var(--accent)">12</div><div class="leave-type">Annual Leave Remaining</div><div class="leave-bar"><div class="leave-bar-fill" style="width:60%;background:var(--accent)"></div></div></div>
+            <div class="leave-card"><div class="leave-days" style="color:var(--green)">5</div><div class="leave-type">Sick Leave Remaining</div><div class="leave-bar"><div class="leave-bar-fill" style="width:83%;background:var(--green)"></div></div></div>
+            <div class="leave-card"><div class="leave-days" style="color:var(--yellow)">3</div><div class="leave-type">Casual Leave Remaining</div><div class="leave-bar"><div class="leave-bar-fill" style="width:50%;background:var(--yellow)"></div></div></div>
+            <div class="leave-card"><div class="leave-days" style="color:var(--muted)">2</div><div class="leave-type">Comp-off Available</div><div class="leave-bar"><div class="leave-bar-fill" style="width:100%;background:var(--muted)"></div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Leave History</div><button class="btn btn-accent btn-sm" onclick="openModal('leave-modal')">+ Apply Leave</button></div>
+            <table>
+              <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Annual</td><td>Mar 10</td><td>Mar 14</td><td class="font-mono">5</td><td>Family vacation</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>Sick</td><td>Feb 20</td><td>Feb 20</td><td class="font-mono">1</td><td>Fever</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>Casual</td><td>Jan 5</td><td>Jan 5</td><td class="font-mono">1</td><td>Personal work</td><td><span class="badge badge-green">Approved</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-content" id="tab-leave-leave-requests">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Pending Approvals</div></div>
+            <table>
+              <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#4f8ef7,#7c5cbf)">SM</div><span>Sarah Mitchell</span></div></td><td>Annual</td><td>Apr 25</td><td>Apr 28</td><td class="font-mono">4</td><td><button class="btn btn-green btn-sm" onclick="showToast('Leave approved','success')" style="margin-right:5px">Approve</button><button class="btn btn-danger btn-sm" onclick="showToast('Leave rejected','error')">Reject</button></td></tr>
+                <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#e05263,#7c5cbf)">TR</div><span>Tom Reynolds</span></div></td><td>Annual</td><td>May 1</td><td>May 5</td><td class="font-mono">5</td><td><button class="btn btn-green btn-sm" onclick="showToast('Leave approved','success')" style="margin-right:5px">Approve</button><button class="btn btn-danger btn-sm" onclick="showToast('Leave rejected','error')">Reject</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-content" id="tab-leave-leave-calendar">
+          <div class="card"><div style="padding:40px;text-align:center;color:var(--muted)">📅 Interactive calendar view — coming in v2.5</div></div>
+        </div>
+      </div>
+
+      <!-- ══ ATTENDANCE ══ -->
+      <div class="page" id="page-attendance">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Present Today</div><div class="stat-value" style="color:var(--green)">218</div></div>
+          <div class="stat-card"><div class="stat-label">Absent</div><div class="stat-value" style="color:var(--red)">17</div></div>
+          <div class="stat-card"><div class="stat-label">Late Arrivals</div><div class="stat-value" style="color:var(--yellow)">12</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Hours</div><div class="stat-value font-mono">7.8h</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Attendance Log — April 22, 2026</div><button class="btn btn-ghost btn-sm" onclick="showToast('Exporting CSV…','success')">Export CSV</button></div>
+          <table>
+            <thead><tr><th>Employee</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Mode</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#4f8ef7,#27c98f)">AN</div>Arun Nair</div></td><td>Engineering</td><td class="font-mono">09:01</td><td class="font-mono">—</td><td class="font-mono">—</td><td>In-office</td><td><span class="badge badge-green">Active</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#f5a623,#e05263)">RL</div>Rachel Lee</div></td><td>Sales</td><td class="font-mono">08:47</td><td class="font-mono">—</td><td class="font-mono">—</td><td>In-office</td><td><span class="badge badge-green">Active</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#27c98f,#a78bfa)">KS</div>Kavya Sharma</div></td><td>Marketing</td><td class="font-mono">09:30</td><td class="font-mono">—</td><td class="font-mono">—</td><td>Remote</td><td><span class="badge badge-blue">Active</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#7c5cbf,#4f8ef7)">DM</div>David Moore</div></td><td>Finance</td><td class="font-mono">—</td><td class="font-mono">—</td><td class="font-mono">—</td><td>—</td><td><span class="badge badge-yellow">On Leave</span></td></tr>
+              <tr><td><div class="emp-cell"><div class="emp-avatar" style="background:linear-gradient(135deg,#e05263,#f5a623)">MJ</div>Maya Jones</div></td><td>HR</td><td class="font-mono">10:05</td><td class="font-mono">—</td><td class="font-mono">—</td><td>In-office</td><td><span class="badge badge-yellow">Late</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ PAYROLL ══ -->
+      <div class="page" id="page-payroll">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Monthly Payroll</div><div class="stat-value font-mono" style="color:var(--accent)">₹42.6L</div></div>
+          <div class="stat-card"><div class="stat-label">Employees Paid</div><div class="stat-value">247</div></div>
+          <div class="stat-card"><div class="stat-label">Payroll Date</div><div class="stat-value font-mono" style="font-size:18px">Apr 30</div></div>
+          <div class="stat-card green"><div class="stat-label">Tax Deducted</div><div class="stat-value font-mono" style="color:var(--green)">₹8.2L</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:20px">
+          <div class="payslip">
+            <div class="payslip-header">
+              <div>
+                <div class="payslip-company">PeakHRM Inc.</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px">Salary Slip</div>
+              </div>
+              <div class="payslip-period">
+                <div>Admin User</div>
+                <div>EMP-001 · HR Admin</div>
+                <div>April 2026</div>
+              </div>
+            </div>
+            <table class="pay-table">
+              <thead><tr><th>Earnings</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Basic Salary</td><td>₹55,000</td></tr>
+                <tr><td>HRA</td><td>₹22,000</td></tr>
+                <tr><td>Conveyance</td><td>₹1,600</td></tr>
+                <tr><td>Special Allowance</td><td>₹8,400</td></tr>
+                <tr><td>Performance Bonus</td><td>₹5,000</td></tr>
+              </tbody>
+            </table>
+            <div class="divider"></div>
+            <table class="pay-table">
+              <thead><tr><th>Deductions</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>PF</td><td class="text-red">-₹6,600</td></tr>
+                <tr><td>Income Tax (TDS)</td><td class="text-red">-₹9,200</td></tr>
+                <tr><td>Professional Tax</td><td class="text-red">-₹200</td></tr>
+              </tbody>
+            </table>
+            <div class="divider"></div>
+            <table class="pay-table"><tbody><tr><td class="pay-total">Net Pay</td><td class="pay-total">₹76,000</td></tr></tbody></table>
+            <div style="margin-top:18px"><button class="btn btn-ghost btn-sm" onclick="showToast('Downloading payslip PDF…','success')">⬇ Download PDF</button></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Payroll Summary</div><button class="btn btn-ghost btn-sm" onclick="showToast('Processing payroll…','success')">Run Payroll</button></div>
+            <table>
+              <thead><tr><th>Department</th><th>Headcount</th><th>Gross</th><th>Net</th></tr></thead>
+              <tbody>
+                <tr><td>Engineering</td><td class="font-mono">82</td><td class="font-mono">₹16.4L</td><td class="font-mono">₹14.1L</td></tr>
+                <tr><td>Sales</td><td class="font-mono">56</td><td class="font-mono">₹9.8L</td><td class="font-mono">₹8.4L</td></tr>
+                <tr><td>Marketing</td><td class="font-mono">34</td><td class="font-mono">₹6.2L</td><td class="font-mono">₹5.3L</td></tr>
+                <tr><td>Operations</td><td class="font-mono">41</td><td class="font-mono">₹5.9L</td><td class="font-mono">₹5.1L</td></tr>
+                <tr><td>Finance</td><td class="font-mono">16</td><td class="font-mono">₹2.8L</td><td class="font-mono">₹2.4L</td></tr>
+                <tr><td>HR</td><td class="font-mono">18</td><td class="font-mono">₹2.4L</td><td class="font-mono">₹2.1L</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ PROFILE ══ -->
+      <div class="page" id="page-profile">
+        <div class="profile-header">
+          <div class="profile-avatar">AD</div>
+          <div class="profile-info">
+            <h2>Admin User</h2>
+            <div style="color:var(--muted);font-size:13px">HR Administrator · Engineering</div>
+            <div class="profile-meta">
+              <span>📧 admin@peakhrm.com</span>
+              <span>📱 +91 98765 43210</span>
+              <span>📍 Bangalore, India</span>
+              <span>🗓 Joined Jan 15, 2020</span>
+            </div>
+          </div>
+          <button class="btn btn-ghost" style="margin-left:auto" onclick="openModal('edit-profile-modal')">Edit Profile</button>
+        </div>
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab('profile-tab','personal',this)">Personal Info</div>
+          <div class="tab" onclick="switchTab('profile-tab','documents',this)">Documents</div>
+          <div class="tab" onclick="switchTab('profile-tab','emergency',this)">Emergency Contact</div>
+        </div>
+        <div class="tab-content active" id="tab-profile-tab-personal">
+          <div class="card"><div style="padding:22px">
+            <div class="form-grid">
+              <div class="form-group"><div class="form-label">First Name</div><div style="padding:10px 0;font-size:14px">Admin</div></div>
+              <div class="form-group"><div class="form-label">Last Name</div><div style="padding:10px 0;font-size:14px">User</div></div>
+              <div class="form-group"><div class="form-label">Employee ID</div><div style="padding:10px 0;font-size:14px;font-family:monospace">EMP-001</div></div>
+              <div class="form-group"><div class="form-label">Date of Birth</div><div style="padding:10px 0;font-size:14px">March 15, 1990</div></div>
+              <div class="form-group"><div class="form-label">Gender</div><div style="padding:10px 0;font-size:14px">Male</div></div>
+              <div class="form-group"><div class="form-label">Nationality</div><div style="padding:10px 0;font-size:14px">Indian</div></div>
+              <div class="form-group"><div class="form-label">Marital Status</div><div style="padding:10px 0;font-size:14px">Married</div></div>
+              <div class="form-group"><div class="form-label">Blood Group</div><div style="padding:10px 0;font-size:14px">O+</div></div>
+            </div>
+          </div></div>
+        </div>
+        <div class="tab-content" id="tab-profile-tab-documents">
+          <div class="card"><div style="padding:40px;text-align:center;color:var(--muted)">📄 Document upload functionality available in full version</div></div>
+        </div>
+        <div class="tab-content" id="tab-profile-tab-emergency">
+          <div class="card"><div style="padding:22px">
+            <div class="form-grid">
+              <div class="form-group"><div class="form-label">Contact Name</div><div style="padding:10px 0;font-size:14px">Sunita User</div></div>
+              <div class="form-group"><div class="form-label">Relationship</div><div style="padding:10px 0;font-size:14px">Spouse</div></div>
+              <div class="form-group"><div class="form-label">Phone</div><div style="padding:10px 0;font-size:14px">+91 98765 11111</div></div>
+              <div class="form-group"><div class="form-label">Alt. Phone</div><div style="padding:10px 0;font-size:14px">+91 98765 22222</div></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS ══ -->
+      <div class="page" id="page-settings">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Company Settings</div><button class="btn btn-accent btn-sm" onclick="showToast('Settings saved','success')">Save Changes</button></div>
+          <div style="padding:24px">
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Company Name</label><input class="form-control" value="PeakHRM Inc."></div>
+              <div class="form-group"><label class="form-label">Registration No.</label><input class="form-control" value="CIN-L72200KA2015PLC084789"></div>
+              <div class="form-group"><label class="form-label">Financial Year</label><select class="form-control"><option>April – March</option><option>January – December</option></select></div>
+              <div class="form-group"><label class="form-label">Currency</label><select class="form-control"><option>INR (₹)</option><option>USD ($)</option><option>EUR (€)</option></select></div>
+              <div class="form-group full"><label class="form-label">Address</label><textarea class="form-control">123 Tech Park, Whitefield, Bangalore – 560066, Karnataka, India</textarea></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Leave Configuration</div></div>
+          <div style="padding:24px">
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Annual Leave (days/year)</label><input class="form-control" type="number" value="20"></div>
+              <div class="form-group"><label class="form-label">Sick Leave (days/year)</label><input class="form-control" type="number" value="12"></div>
+              <div class="form-group"><label class="form-label">Casual Leave (days/year)</label><input class="form-control" type="number" value="6"></div>
+              <div class="form-group"><label class="form-label">Maternity Leave (weeks)</label><input class="form-control" type="number" value="26"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══ MODALS ══ -->
+<!-- Add Employee -->
+<div class="modal-overlay" id="emp-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Employee</div><button class="modal-close" onclick="closeModal('emp-modal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">First Name *</label><input class="form-control" placeholder="e.g. Rahul"></div>
+        <div class="form-group"><label class="form-label">Last Name *</label><input class="form-control" placeholder="e.g. Sharma"></div>
+        <div class="form-group"><label class="form-label">Email *</label><input class="form-control" type="email" placeholder="rahul@company.com"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" placeholder="+91 9876543210"></div>
+        <div class="form-group"><label class="form-label">Department *</label><select class="form-control"><option value="">Select…</option><option>Engineering</option><option>Marketing</option><option>Sales</option><option>Operations</option><option>Finance</option><option>HR</option></select></div>
+        <div class="form-group"><label class="form-label">Job Title *</label><input class="form-control" placeholder="e.g. Software Engineer"></div>
+        <div class="form-group"><label class="form-label">Date of Joining *</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Employment Type</label><select class="form-control"><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Intern</option></select></div>
+        <div class="form-group"><label class="form-label">Salary (₹)</label><input class="form-control" type="number" placeholder="50000"></div>
+        <div class="form-group"><label class="form-label">Reporting Manager</label><select class="form-control"><option value="">Select…</option><option>Admin User</option><option>Sarah Mitchell</option><option>James Kim</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('emp-modal')">Cancel</button>
+      <button class="btn btn-accent" onclick="addEmployee()">Add Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- Apply Leave -->
+<div class="modal-overlay" id="leave-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Apply for Leave</div><button class="modal-close" onclick="closeModal('leave-modal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Leave Type *</label><select class="form-control"><option>Annual Leave</option><option>Sick Leave</option><option>Casual Leave</option><option>Maternity Leave</option><option>Comp-off</option></select></div>
+        <div class="form-group"><label class="form-label">From Date *</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">To Date *</label><input class="form-control" type="date"></div>
+        <div class="form-group full"><label class="form-label">Reason</label><textarea class="form-control" placeholder="Brief reason for leave…"></textarea></div>
+        <div class="form-group full"><label class="form-label">Handover Notes</label><textarea class="form-control" placeholder="Who will handle your tasks?"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('leave-modal')">Cancel</button>
+      <button class="btn btn-accent" onclick="submitLeave()">Submit Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post Job -->
+<div class="modal-overlay" id="job-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Post New Job</div><button class="modal-close" onclick="closeModal('job-modal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Job Title *</label><input class="form-control" placeholder="e.g. Senior Product Designer"></div>
+        <div class="form-group"><label class="form-label">Department *</label><select class="form-control"><option value="">Select…</option><option>Engineering</option><option>Marketing</option><option>Sales</option><option>Operations</option><option>Finance</option><option>HR</option></select></div>
+        <div class="form-group"><label class="form-label">Employment Type</label><select class="form-control"><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Intern</option></select></div>
+        <div class="form-group"><label class="form-label">Experience (years)</label><select class="form-control"><option>0–1</option><option>1–3</option><option>3–5</option><option>5–8</option><option>8+</option></select></div>
+        <div class="form-group"><label class="form-label">Location</label><input class="form-control" placeholder="Bangalore / Remote"></div>
+        <div class="form-group full"><label class="form-label">Job Description</label><textarea class="form-control" style="min-height:120px" placeholder="Describe the role, responsibilities…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('job-modal')">Cancel</button>
+      <button class="btn btn-accent" onclick="postJob()">Post Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile -->
+<div class="modal-overlay" id="edit-profile-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit Profile</div><button class="modal-close" onclick="closeModal('edit-profile-modal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">First Name</label><input class="form-control" value="Admin"></div>
+        <div class="form-group"><label class="form-label">Last Name</label><input class="form-control" value="User"></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" value="admin@peakhrm.com"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" value="+91 98765 43210"></div>
+        <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-control" type="date" value="1990-03-15"></div>
+        <div class="form-group"><label class="form-label">Gender</label><select class="form-control"><option selected>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label">Blood Group</label><select class="form-control"><option selected>O+</option><option>A+</option><option>B+</option><option>AB+</option><option>O-</option></select></div>
+        <div class="form-group"><label class="form-label">Nationality</label><input class="form-control" value="Indian"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('edit-profile-modal')">Cancel</button>
+      <button class="btn btn-accent" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast"></div>
+
+<script>
+// ── DATA ──
+const employees = [
+  { id:'EMP-001', name:'Admin User',     email:'admin@peakhrm.com',    dept:'HR',          title:'HR Administrator',       joined:'Jan 15, 2020', status:'active', color:'linear-gradient(135deg,#4f8ef7,#7c5cbf)', initials:'AD' },
+  { id:'EMP-002', name:'Sarah Mitchell', email:'s.mitchell@peakhrm.com',dept:'Engineering', title:'Senior Backend Engineer',joined:'Mar 3, 2021',  status:'active', color:'linear-gradient(135deg,#27c98f,#4f8ef7)', initials:'SM' },
+  { id:'EMP-003', name:'James Kim',      email:'j.kim@peakhrm.com',    dept:'Sales',       title:'Sales Manager',          joined:'Jun 12, 2019', status:'active', color:'linear-gradient(135deg,#f5a623,#e05263)', initials:'JK' },
+  { id:'EMP-004', name:'Priya Lakshmi',  email:'p.lakshmi@peakhrm.com',dept:'Marketing',   title:'Brand Strategist',       joined:'Sep 1, 2022',  status:'active', color:'linear-gradient(135deg,#7c5cbf,#4f8ef7)', initials:'PL' },
+  { id:'EMP-005', name:'Tom Reynolds',   email:'t.reynolds@peakhrm.com',dept:'Finance',    title:'Financial Analyst',      joined:'Feb 18, 2021', status:'active', color:'linear-gradient(135deg,#e05263,#f5a623)', initials:'TR' },
+  { id:'EMP-006', name:'Arun Nair',      email:'a.nair@peakhrm.com',   dept:'Engineering', title:'DevOps Engineer',        joined:'Nov 5, 2023',  status:'active', color:'linear-gradient(135deg,#27c98f,#a78bfa)', initials:'AN' },
+  { id:'EMP-007', name:'Rachel Lee',     email:'r.lee@peakhrm.com',    dept:'Sales',       title:'Account Executive',      joined:'Jul 22, 2022', status:'active', color:'linear-gradient(135deg,#4f8ef7,#e05263)', initials:'RL' },
+  { id:'EMP-008', name:'David Moore',    email:'d.moore@peakhrm.com',  dept:'Operations',  title:'Operations Lead',        joined:'Apr 4, 2020',  status:'on_leave',color:'linear-gradient(135deg,#a78bfa,#4f8ef7)', initials:'DM' },
+];
+
+function renderEmployees(data) {
+  const tbody = document.getElementById('emp-tbody');
+  tbody.innerHTML = data.map(e => `
+    <tr>
+      <td><div class="emp-cell"><div class="emp-avatar" style="background:${e.color}">${e.initials}</div><div><div class="emp-name">${e.name}</div><div class="emp-email">${e.email}</div></div></div></td>
+      <td class="font-mono" style="font-size:12px">${e.id}</td>
+      <td>${e.dept}</td>
+      <td>${e.title}</td>
+      <td>${e.joined}</td>
+      <td>${e.status==='active'?'<span class="badge badge-green">Active</span>':'<span class="badge badge-yellow">On Leave</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="showToast('Viewing ${e.name.split(' ')[0]}…','success')" style="margin-right:5px">View</button><button class="btn btn-danger btn-sm" onclick="showToast('Action: Remove','error')">Remove</button></td>
+    </tr>`).join('');
+}
+
+function filterEmployees(q) {
+  const filtered = employees.filter(e => e.name.toLowerCase().includes(q.toLowerCase()) || e.dept.toLowerCase().includes(q.toLowerCase()) || e.title.toLowerCase().includes(q.toLowerCase()));
+  renderEmployees(filtered);
+}
+
+// ── NAV ──
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard:'Dashboard', employees:'Employees', recruitment:'Recruitment', leave:'Leave Management', attendance:'Attendance', payroll:'Payroll', profile:'My Profile', settings:'Settings' };
+  document.getElementById('page-title').textContent = titles[page] || page;
+}
+
+// ── TABS ──
+function switchTab(group, id, el) {
+  document.querySelectorAll(`[id^="tab-${group}-"]`).forEach(t => t.classList.remove('active'));
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`tab-${group}-${id}`).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── MODALS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+// ── TOAST ──
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  const div = document.createElement('div');
+  div.className = `toast-msg ${type}`;
+  div.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+  t.appendChild(div);
+  setTimeout(() => div.remove(), 3200);
+}
+
+// ── ACTIONS ──
+function addEmployee() {
+  closeModal('emp-modal');
+  showToast('Employee added successfully', 'success');
+}
+function submitLeave() {
+  closeModal('leave-modal');
+  showToast('Leave application submitted', 'success');
+}
+function postJob() {
+  closeModal('job-modal');
+  showToast('Job posted successfully', 'success');
+}
+function saveProfile() {
+  closeModal('edit-profile-modal');
+  showToast('Profile updated', 'success');
+}
+
+// ── AUTH ──
+function doLogin() {
+  const u = document.getElementById('login-user').value;
+  const p = document.getElementById('login-pass').value;
+  if (u === 'admin' && p === 'admin123') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    renderEmployees(employees);
+  } else {
+    showToast('Invalid credentials', 'error');
+  }
+}
+function doLogout() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// Enter key on login
+document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
